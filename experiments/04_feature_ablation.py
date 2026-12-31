@@ -45,7 +45,7 @@ from src.data_loader import (
     PHOTOMETRIC_FEATURES,
 )
 from src.models import build_random_forest
-from src.evaluate import save_table, RESULTS_DIR
+from src.evaluate import save_figure, save_table
 
 # Seeds used for the stability check. Each gives a different train/test split
 # AND a different forest, so agreement across them is a strong signal.
@@ -116,13 +116,15 @@ def run():
     ax.set_title("Leave-one-out ablation: cost of removing each band")
     ax.grid(True, axis="y", alpha=0.3)
     fig.tight_layout()
-    fig.savefig(RESULTS_DIR / "04_ablation.png", dpi=150)
-    plt.close(fig)
+    save_figure(fig, "04_ablation.png")
 
     # ---- (B) Importance stability ---------------------------------------
     imp, summary = run_stability()
-    # Save both the per-seed importances and the summary, stacked.
+    # Both tables are saved: the summary for the write-up, and the per-seed
+    # importances so the claim "the top band is the same in every seed" can be
+    # checked against the seeds themselves and not only against a mean.
     save_table(summary, "04_importance_stability.csv")
+    save_table(imp, "04_importance_per_seed.csv")
 
     fig, ax = plt.subplots(figsize=(6.5, 4))
     order = summary.index.tolist()
@@ -133,8 +135,7 @@ def run():
     ax.set_title(f"Importance stability across {len(STABILITY_SEEDS)} seeds")
     ax.grid(True, axis="y", alpha=0.3)
     fig.tight_layout()
-    fig.savefig(RESULTS_DIR / "04_importance_stability.png", dpi=150)
-    plt.close(fig)
+    save_figure(fig, "04_importance_stability.png")
 
     # ---- Summary ---------------------------------------------------------
     print("=" * 60)

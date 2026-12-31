@@ -24,7 +24,7 @@ Outputs:
     results/01_confusion_<model>.png         -- one confusion matrix per model
 
 Run from the repo root:
-    python -m experiments.01_model_comparison
+    python run.py 01
 """
 
 import time

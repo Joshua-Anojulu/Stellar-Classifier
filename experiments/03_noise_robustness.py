@@ -44,7 +44,7 @@ from sklearn.metrics import accuracy_score
 
 from src.data_loader import load_split
 from src.models import get_models
-from src.evaluate import save_table, RESULTS_DIR
+from src.evaluate import save_figure, save_table
 
 # Noise levels as fractions of each feature's standard deviation.
 NOISE_LEVELS = [0.0, 0.1, 0.25, 0.5, 1.0, 2.0]
@@ -119,8 +119,7 @@ def run():
     ax.grid(True, alpha=0.3)
     ax.legend()
     fig.tight_layout()
-    fig.savefig(RESULTS_DIR / "03_noise_curve.png", dpi=150)
-    plt.close(fig)
+    save_figure(fig, "03_noise_curve.png")
 
     print("\n" + "=" * 60)
     print("NOISE ROBUSTNESS SUMMARY (accuracy %, rows = noise level)")

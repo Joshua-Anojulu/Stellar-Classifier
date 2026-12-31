@@ -9,6 +9,9 @@ is loaded by path, the same way run.py does it.
 import importlib.util
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
@@ -77,7 +80,7 @@ def test_the_original_table_is_not_touched():
     pd.testing.assert_frame_equal(X, before)
 
 
-def test_every_model_is_scored_on_the_same_noisy_rows(tmp_path, monkeypatch):
+def test_every_model_is_scored_on_the_same_noisy_rows(monkeypatch):
     """The curves in experiment 03 are only comparable if each model meets the
     identical perturbed rows at a given noise level. Drawing fresh noise per
     model would make part of the difference between the curves luck of the
@@ -105,7 +108,8 @@ def test_every_model_is_scored_on_the_same_noisy_rows(tmp_path, monkeypatch):
         lambda: {"first": Recorder("first"), "second": Recorder("second")},
     )
     monkeypatch.setattr(noise_experiment, "save_table", lambda *a, **k: None)
-    monkeypatch.setattr(noise_experiment, "RESULTS_DIR", tmp_path)
+    monkeypatch.setattr(noise_experiment, "save_figure",
+                        lambda fig, *a, **k: plt.close(fig))
 
     noise_experiment.run()
 

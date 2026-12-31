@@ -47,21 +47,31 @@ from sklearn.model_selection import train_test_split
 
 from src.data_loader import (
     load_data,
+    majority_class_share,
     PHOTOMETRIC_FEATURES,
     TARGET,
     RANDOM_STATE,
 )
 from src.models import build_random_forest
-from src.evaluate import compute_metrics, save_table, RESULTS_DIR
+from src.evaluate import compute_metrics, save_figure, save_table
 
 SPLIT_BAND = "r"  # brightness proxy used to define the two regimes
 
 
 def evaluate_scenario(X_train, y_train, X_test, y_test):
-    """Fit a fresh RF and return its metrics dict on the given test set."""
+    """Fit a fresh RF and return its metrics dict on the given test set.
+
+    The majority-class baseline of that test set goes in the same dict. It is
+    the accuracy of answering GALAXY every time, and it is the number the
+    headline of this project turns on, so it is measured here rather than
+    worked out by hand afterwards.
+    """
     model = build_random_forest().fit(X_train, y_train)
     y_pred = model.predict(X_test)
-    return compute_metrics(y_test, y_pred)
+    metrics = compute_metrics(y_test, y_pred)
+    metrics["baseline"] = majority_class_share(y_test)
+    metrics["vs baseline"] = metrics["accuracy"] - metrics["baseline"]
+    return metrics
 
 
 def run():
@@ -108,7 +118,9 @@ def run():
     results["random split (no shift)"] = evaluate_scenario(Xtr, ytr, Xte, yte)
 
     # --- Assemble table ---------------------------------------------------
-    table = pd.DataFrame(results).T[["accuracy", "macro_f1", "weighted_f1"]]
+    table = pd.DataFrame(results).T[
+        ["accuracy", "macro_f1", "weighted_f1", "baseline", "vs baseline"]
+    ]
     save_table(table, "05_dataset_shift.csv")
 
     # Generalization gap: how far each shifted scenario falls below the
@@ -125,14 +137,21 @@ def run():
     width = 0.38
     ax.bar(xpos - width / 2, accs, width, label="Accuracy", color="steelblue")
     ax.bar(xpos + width / 2, f1s, width, label="Macro F1", color="indianred")
+    # Each scenario's own one-word baseline, so a bar can be read against the
+    # thing it has to beat rather than against zero.
+    for x, name in zip(xpos, names):
+        base = results[name]["baseline"] * 100
+        ax.plot([x - 0.9 * width, x + 0.9 * width], [base, base],
+                color="dimgray", linestyle="--", linewidth=1.1)
+    ax.plot([], [], color="dimgray", linestyle="--", linewidth=1.1,
+            label="always answer GALAXY")
     ax.set_xticks(xpos, names, rotation=15, ha="right")
     ax.set_ylabel("Score (%)")
     ax.set_title("Dataset shift: performance under brightness-based regime change")
     ax.legend()
     ax.grid(True, axis="y", alpha=0.3)
     fig.tight_layout()
-    fig.savefig(RESULTS_DIR / "05_dataset_shift.png", dpi=150)
-    plt.close(fig)
+    save_figure(fig, "05_dataset_shift.png")
 
     # --- Summary ----------------------------------------------------------
     print("=" * 60)
@@ -146,6 +165,12 @@ def run():
             continue
         gap_pts = gaps[name] * 100
         print(f"  {name:>22}: {gap_pts:+.2f} pts")
+    print("\nAgainst the one-word rule (always answer GALAXY) on the same test")
+    print("set, where a negative number means the trained model loses to it:")
+    for name in names:
+        r = results[name]
+        print(f"  {name:>22}: {r['accuracy'] * 100:5.2f}% against "
+              f"{r['baseline'] * 100:5.2f}%  ({r['vs baseline'] * 100:+6.2f} pts)")
     print("\nSaved -> results/05_dataset_shift.csv")
     print("Saved -> results/05_dataset_shift.png")
 

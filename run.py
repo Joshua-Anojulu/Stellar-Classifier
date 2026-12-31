@@ -2,8 +2,9 @@
 run.py -- experiment runner
 ===========================
 Experiment files are named with numeric prefixes (01_, 02_, ...) so they sort
-nicely, but Python can't import modules whose names start with a digit. This
-dispatcher runs them by file path instead, so you get clean commands:
+nicely, but an `import` statement cannot name a module that starts with a
+digit. This dispatcher runs them by file path instead, so you get clean
+commands:
 
     python run.py 01        # runs experiments/01_model_comparison.py
     python run.py list      # shows all available experiments

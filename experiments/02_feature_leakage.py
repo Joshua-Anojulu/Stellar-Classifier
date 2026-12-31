@@ -45,7 +45,13 @@ from src.data_loader import (
     FEATURES_WITH_REDSHIFT,
 )
 from src.models import build_random_forest
-from src.evaluate import compute_metrics, print_report, confusion_df, save_table, RESULTS_DIR
+from src.evaluate import (
+    compute_metrics,
+    confusion_df,
+    print_report,
+    save_figure,
+    save_table,
+)
 
 
 def train_and_eval(df, feature_set, label):
@@ -104,8 +110,7 @@ def run():
     ax.set_ylabel("Feature importance")
     ax.set_title("Leaked model: redshift dominates the photometric bands")
     fig.tight_layout()
-    fig.savefig(RESULTS_DIR / "02_leakage_importances.png", dpi=150)
-    plt.close(fig)
+    save_figure(fig, "02_leakage_importances.png")
 
     # --- Summary ----------------------------------------------------------
     print("=" * 60)

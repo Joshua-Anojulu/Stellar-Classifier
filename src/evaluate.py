@@ -36,7 +36,17 @@ from sklearn.metrics import (
 from .data_loader import CLASS_ORDER
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
-RESULTS_DIR.mkdir(exist_ok=True)
+
+
+def _ready(filename):
+    """Return the full path to write to, making results/ on the way.
+
+    The folder is made here rather than when this module is imported: running
+    the tests, or importing anything from src, should not leave a directory
+    behind in somebody's clone.
+    """
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    return RESULTS_DIR / filename
 
 
 def compute_metrics(y_true, y_pred):
@@ -87,22 +97,20 @@ def save_confusion_matrix(y_true, y_pred, filename, labels=CLASS_ORDER, title="C
                     color="white" if cm[i, j] > thresh else "black")
     fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
     fig.tight_layout()
-    out = RESULTS_DIR / filename
-    fig.savefig(out, dpi=150)
-    plt.close(fig)
-    return out
+    return save_figure(fig, filename)
 
 
 def save_table(df, filename, float_format="%.4f"):
     """Save a results table as CSV in results/."""
-    out = RESULTS_DIR / filename
+    out = _ready(filename)
     df.to_csv(out, float_format=float_format)
     return out
 
 
-def save_figure(fig, filename):
-    """Save an arbitrary matplotlib figure into results/."""
-    out = RESULTS_DIR / filename
-    fig.savefig(out, dpi=150, bbox_inches="tight")
+def save_figure(fig, filename, dpi=150):
+    """Save a figure into results/ and close it. Every experiment ends this
+    way, so the folder is made in one place and nothing stays open."""
+    out = _ready(filename)
+    fig.savefig(out, dpi=dpi)
     plt.close(fig)
     return out
