@@ -4,8 +4,13 @@ The point of the project is that accuracy alone is misleading on this dataset,
 so the metric code and the confusion matrix have to be right.
 """
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import pandas as pd
 import pytest
 
+import src.evaluate as evaluate
 from src.data_loader import CLASS_ORDER
 from src.evaluate import compute_metrics, confusion_df
 
@@ -52,3 +57,20 @@ def test_every_object_appears_once_in_the_matrix():
     y_true = ["GALAXY", "STAR", "QSO", "QSO", "STAR"]
     y_pred = ["STAR", "STAR", "GALAXY", "QSO", "GALAXY"]
     assert confusion_df(y_true, y_pred).values.sum() == len(y_true)
+
+
+def test_saving_makes_the_results_folder_in_a_fresh_clone(tmp_path, monkeypatch):
+    """Nothing creates results/ until something is written into it, and the
+    first write has to work in a clone that has never run anything."""
+    fresh = tmp_path / "results"
+    monkeypatch.setattr(evaluate, "RESULTS_DIR", fresh)
+    assert not fresh.exists()
+
+    evaluate.save_table(pd.DataFrame({"a": [1.0]}), "t.csv")
+    fig, ax = plt.subplots()
+    ax.plot([0, 1], [0, 1])
+    evaluate.save_figure(fig, "f.png")
+
+    assert (fresh / "t.csv").exists()
+    assert (fresh / "f.png").exists()
+    assert not plt.get_fignums()  # save_figure closes what it saved
