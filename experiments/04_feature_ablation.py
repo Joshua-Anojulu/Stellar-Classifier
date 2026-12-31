@@ -65,7 +65,7 @@ def run_ablation():
     Xtr, Xte, ytr, yte = split_data(X, y)
     base_model = build_random_forest().fit(Xtr, ytr)
     base_acc = accuracy_score(yte, base_model.predict(Xte))
-    rows.append({"Removed band": "(none — all 5)", "Features used": len(PHOTOMETRIC_FEATURES),
+    rows.append({"Removed band": "(none, all 5)", "Features used": len(PHOTOMETRIC_FEATURES),
                  "Accuracy": base_acc, "Drop vs full": 0.0})
 
     # Leave-one-out: drop each band in turn.
@@ -109,7 +109,7 @@ def run():
     save_table(ablation.set_index("Removed band"), "04_ablation.csv")
 
     fig, ax = plt.subplots(figsize=(6.5, 4))
-    drops = ablation[ablation["Removed band"] != "(none — all 5)"]
+    drops = ablation[ablation["Removed band"] != "(none, all 5)"]
     ax.bar(drops["Removed band"], drops["Drop vs full"] * 100, color="indianred")
     ax.set_xlabel("Band removed")
     ax.set_ylabel("Accuracy drop vs full model (pts)")

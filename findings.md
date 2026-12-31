@@ -6,8 +6,14 @@
 > reproducible study, not a claim of novel published research. Several findings
 > (redshift leakage, noise degradation) re-confirm effects that are already
 > understood in the astro-ML literature. The contribution here is rigor and
-> honesty — measuring these effects carefully on one dataset, with reproducible
+> honesty: measuring these effects carefully on one dataset, with reproducible
 > code, and reporting what is actually found rather than only a headline number.
+>
+> **Reproduction.** Every number below comes from one re-run of `python run.py
+> all` on 31 December 2026 with Python 3.12.3, scikit-learn 1.10.0, pandas
+> 3.1.2 and numpy 2.6.0. Where a figure here differs from the first write-up,
+> it is because experiment 03 was corrected (see §5); the metrics of the other
+> four experiments came out identical to four decimal places.
 
 ---
 
@@ -19,10 +25,11 @@ routinely report high accuracy. This project asks a different question: not
 *how accurate* such a classifier can be, but *how reliable* that accuracy is
 under realistic conditions. Using 100,000 labelled SDSS objects and five
 photometric bands (u, g, r, i, z), a Random Forest reaches 87.4% accuracy.
-Through five experiments — model comparison, feature leakage, noise robustness,
-feature ablation, and dataset shift — the study shows that this headline number
-is fragile: it collapses to ~52% under a realistic distribution shift, inflates
-to 98% when a spectroscopically-derived near-label (redshift) is included, and
+Through five experiments (model comparison, feature leakage, noise robustness,
+feature ablation, and dataset shift) the study shows that this headline number
+is fragile: under a realistic distribution shift it collapses to ~52%, below
+what always answering GALAXY would score; it inflates to 98% when a
+spectroscopically-derived near-label (redshift) is included; and it
 degrades sharply under feature noise, with the strongest clean-data model
 (Random Forest) proving the *least* noise-robust. The central conclusion is
 that clean random-split accuracy substantially overstates real-world
@@ -34,7 +41,7 @@ performance, and that robustness must be evaluated explicitly.
 
 The Sloan Digital Sky Survey (SDSS) produces large, labelled photometric
 catalogues that are a common testbed for classifying objects into stars,
-galaxies, and quasars (QSOs). Classical models — especially Random Forests —
+galaxies, and quasars (QSOs). Classical models, especially Random Forests,
 perform well on this task, and a single accuracy figure on a held-out random
 split is the usual way results are reported.
 
@@ -78,14 +85,14 @@ split (fixed random seed) preserves class proportions and is shared across
 experiments so results are comparable.
 
 **Metrics.** Both accuracy and macro-F1 are reported. Because the classes are
-imbalanced, accuracy alone is misleading — always predicting "galaxy" would
+imbalanced, accuracy alone is misleading: always predicting "galaxy" would
 already score ~59%. Macro-F1 weights all three classes equally and therefore
 reflects performance on the rarer stars and quasars, not just the dominant
 galaxies.
 
 ---
 
-## 3. Experiment 1 — Model Comparison
+## 3. Experiment 1: Model Comparison
 
 **Question.** How do standard classical models compare on the clean feature
 set, and is 87% good in context?
@@ -93,36 +100,40 @@ set, and is 87% good in context?
 Four models were trained on the identical split: Logistic Regression (a linear
 baseline), Random Forest, Gradient Boosting, and k-Nearest Neighbors.
 
-| Model | Accuracy | Macro-F1 | Weighted-F1 | Train time (s) |
+| Model | Accuracy | Macro-F1 | Weighted-F1 | Fit time (s) |
 |---|---|---|---|---|
-| Random Forest | 0.8742 | 0.8390 | 0.8726 | 36.6 |
-| k-Nearest Neighbors | 0.8625 | 0.8244 | 0.8607 | 0.11 |
-| Gradient Boosting | 0.8175 | 0.7598 | 0.8098 | 42.9 |
-| Logistic Regression | 0.7576 | 0.6702 | 0.7366 | 0.30 |
+| Random Forest | 0.8742 | 0.8390 | 0.8726 | 33.9 |
+| k-Nearest Neighbors | 0.8625 | 0.8244 | 0.8607 | 0.17 |
+| Gradient Boosting | 0.8175 | 0.7598 | 0.8098 | 49.2 |
+| Logistic Regression | 0.7576 | 0.6702 | 0.7366 | 0.64 |
+
+Fit times are from one run on a shared 2-core machine. They move with hardware
+and say nothing about how good a model is.
 
 **Findings.** Random Forest is the strongest model (87.4% accuracy, 0.839
 macro-F1), confirming its reputation on this task. Two results add useful
 context. First, k-Nearest Neighbors comes within ~1.2 points of Random Forest
-while training roughly 300× faster (0.11 s vs 36.6 s) — a simple distance-based
-model nearly matches the ensemble here. Second, Logistic Regression trails
-badly (75.8%), which indicates the classes are not cleanly separable by linear
-boundaries; the nonlinear models' advantage comes from capturing curved
-decision regions.
+and fits in a fraction of a second against the forest's 34. A simple
+distance-based model nearly matches the ensemble here, which suggests the
+forest is not exploiting much structure that a neighbourhood rule misses.
+Second, Logistic Regression trails badly (75.8%), which indicates the classes
+are not cleanly separable by linear boundaries; the nonlinear models' advantage
+comes from capturing curved decision regions.
 
 The gap between accuracy and macro-F1 in every row reflects the class
-imbalance — models do best on the majority galaxy class and worse on the rarer
+imbalance: models do best on the majority galaxy class and worse on the rarer
 stars and quasars. This is why macro-F1 is reported alongside accuracy
 throughout.
 
 ---
 
-## 4. Experiment 2 — Feature Leakage (Redshift)
+## 4. Experiment 2: Feature Leakage (Redshift)
 
 **Question.** How much does including redshift inflate measured performance,
 and why is that inflation misleading?
 
-Redshift is not a photometric measurement. It is derived from spectroscopy —
-the same kind of observation used to assign the class labels — and it strongly
+Redshift is not a photometric measurement. It is derived from spectroscopy,
+the same kind of observation used to assign the class labels, and it strongly
 tracks class (stars at redshift ~0, quasars at high redshift). Including it as
 a feature is close to handing the model a near-label. The same Random Forest was
 trained on the clean set and on the clean set plus redshift.
@@ -145,7 +156,7 @@ Feature importances of the leaked model:
 
 **Findings.** Adding redshift raises accuracy by 10.5 points (87.4% → 98.0%)
 and macro-F1 by even more (0.839 → 0.976). The importance breakdown explains
-why: redshift alone accounts for ~66% of the model's decisions — more than all
+why: redshift alone accounts for ~66% of the model's decisions, more than all
 five photometric bands combined (~0.34). The model has largely stopped
 classifying from photometry and is instead reading the near-label. Because
 redshift requires the very spectroscopy a photometric classifier is meant to
@@ -155,7 +166,7 @@ every other experiment.
 
 ---
 
-## 5. Experiment 3 — Noise Robustness
+## 5. Experiment 3: Noise Robustness
 
 **Question.** As measurement noise increases, how gracefully does each model
 degrade, and does the clean-data ranking still hold?
@@ -165,23 +176,31 @@ then added to the *test* features at increasing levels, expressed as multiples
 of each feature's own standard deviation (so the perturbation is comparable
 across features of different scales). Accuracy was measured at each level.
 
+The noisy test sets are built once, before any model is scored, so all four
+models meet the identical perturbed rows at a given level. (The first version
+of this experiment drew fresh noise inside the model loop, which meant part of
+the difference between the curves was the luck of the draw rather than the
+model. The numbers below are from the corrected version; they moved by less
+than a point and the conclusion did not change.)
+
 | Noise (× std) | Logistic Reg. | Random Forest | Gradient Boosting | k-NN |
 |---|---|---|---|---|
 | 0.0 | 75.75 | **87.42** | 81.75 | 86.25 |
-| 0.1 | 73.46 | 77.09 | 80.18 | 78.27 |
-| 0.25 | 67.59 | 59.41 | 71.04 | 64.11 |
-| 0.5 | 58.31 | 43.49 | 54.05 | 48.81 |
-| 1.0 | 49.76 | 35.71 | 38.63 | 40.26 |
-| 2.0 | 43.52 | 33.60 | 30.74 | 39.61 |
+| 0.1 | 73.46 | 77.09 | 80.31 | 77.88 |
+| 0.25 | 67.59 | 59.41 | 70.75 | 64.37 |
+| 0.5 | 58.31 | 43.33 | 54.26 | 49.40 |
+| 1.0 | 49.76 | 35.68 | 39.18 | 40.39 |
+| 2.0 | 43.52 | 34.41 | 31.21 | 39.99 |
 
 **Findings.** The headline result is a reversal: **the strongest clean-data
 model is the most fragile under noise.** Random Forest starts highest (87.4%)
 but degrades fastest, falling below every other model by a noise level of 0.25×
-std and ending lowest among the tree models. Logistic Regression, the weakest
-model on clean data, degrades most gently in absolute terms and ends highest at
-the heaviest noise (43.5%). In other words, clean-data accuracy does not predict
-noise robustness — a model can win the benchmark and still be the least
-trustworthy once measurements are imperfect. This is exactly the kind of
+std and staying last until the heaviest level, where Gradient Boosting drops
+below it. Logistic Regression, the weakest model on clean data, degrades most
+gently in absolute terms and is the best of the four at every level from 0.5×
+std on (43.5% at the heaviest noise). In other words, clean-data accuracy does
+not predict noise robustness: a model can win the benchmark and still be the
+least trustworthy once measurements are imperfect. This is exactly the kind of
 behaviour a single clean-split number hides.
 
 *(Interpretation to be confident defending: Random Forest's sharp splits on
@@ -191,7 +210,7 @@ reasonable explanation consistent with the data, not a proven mechanism.)*
 
 ---
 
-## 6. Experiment 4 — Feature Ablation and Importance Stability
+## 6. Experiment 4: Feature Ablation and Importance Stability
 
 **Question.** Which bands actually carry the signal, and are the
 feature-importance rankings trustworthy or an artifact of one split?
@@ -201,7 +220,7 @@ Forest retrained, measuring the accuracy cost of its absence.
 
 | Removed band | Accuracy | Drop vs full |
 |---|---|---|
-| (none — all 5) | 0.8742 | — |
+| (none, all 5) | 0.8742 | 0 |
 | **u** | 0.8498 | **−2.44** |
 | r | 0.8568 | −1.74 |
 | g | 0.8600 | −1.41 |
@@ -224,7 +243,7 @@ The top-ranked feature (z) was identical across all five seeds, and the
 standard deviations are very small (≤0.006), so the ranking is stable and
 interpretable rather than a fluke of one split.
 
-**Findings — and a genuine disagreement.** The two measures of "importance"
+**Findings, and a genuine disagreement.** The two measures of "importance"
 disagree about which band matters most. Gini importance ranks **z** highest,
 but leave-one-out ablation shows **u** is the most load-bearing (removing it
 costs the most, −2.44 points). This is not a contradiction but a meaningful
@@ -233,13 +252,13 @@ splits, which can inflate a feature that is partly redundant with others;
 ablation measures what is actually *lost* when a feature is gone. The most
 natural reading is that z scores high on Gini importance but is partly
 replaceable by the other bands, whereas u carries unique signal that nothing
-else covers — so it ranks lower on Gini importance yet hurts most when removed.
+else covers, so it ranks lower on Gini importance yet hurts most when removed.
 The practical lesson is that built-in feature importance and ablation answer
 different questions and should not be treated as interchangeable.
 
 ---
 
-## 7. Experiment 5 — Dataset Shift
+## 7. Experiment 5: Dataset Shift
 
 **Question.** When the model is trained on one regime of the survey and tested
 on a different one, how far does performance fall relative to a random split?
@@ -270,14 +289,16 @@ Generalization gap (accuracy below the no-shift baseline): bright→faint −33.
 points; faint→bright −35.6 points.
 
 **Findings.** This is the strongest result in the study. Under a realistic
-brightness-based shift, accuracy collapses from 87% to ~52% — a ~34-point
-generalization gap, in both directions. At ~52% the model is barely above the
-majority-class baseline (always predicting galaxy ≈ 59% on a balanced-galaxy
-split), meaning it has largely failed to transfer.
+brightness-based shift, accuracy collapses from 87% to ~52%, a ~34-point
+generalization gap, in both directions. That is not merely a weak score: it is
+below the majority-class baseline for the test half in both directions, since
+always answering GALAXY scores 58.9% on the faint half and 60.0% on the bright
+half. A model that has learned nothing but the most common label would do
+better than the trained one here.
 
 Crucially, the class-balance table shows this is *not* simply majority-class
 label shift: the galaxy fraction is nearly constant across regimes (0.600 vs
-0.589). What changes is the star/quasar mix — quasars rise from 11% (bright) to
+0.589). What changes is the star/quasar mix: quasars rise from 11% (bright) to
 27% (faint) and stars fall from 29% to 14%, which is physically sensible (faint
 objects are more likely to be distant quasars). The model genuinely fails to
 generalize across brightness regimes, particularly as the star/quasar
@@ -323,7 +344,7 @@ available at prediction time, matter at least as much as the headline score.
 ## 10. Conclusion
 
 On a thoroughly studied benchmark, a standard Random Forest classifies SDSS
-sources at 87% accuracy — but that number is fragile. Across feature leakage,
+sources at 87% accuracy, but that number is fragile. Across feature leakage,
 noise, feature ablation, and dataset shift, this study shows that clean
 random-split accuracy substantially overstates real-world performance, and that
 the clean-data winner is not necessarily the most reliable model. Performance
