@@ -38,6 +38,13 @@ PHOTOMETRIC_FEATURES = ["u", "g", "r", "i", "z"]
 # The leaked feature set used only in the leakage experiment.
 FEATURES_WITH_REDSHIFT = PHOTOMETRIC_FEATURES + ["redshift"]
 
+# Adjacent colour indices: the difference between two neighbouring bands.
+# Astronomers classify on colours rather than on raw magnitudes, because a
+# colour says how the light is distributed across wavelengths while a magnitude
+# also carries how bright (and therefore how near) the object happens to be.
+# Experiment 06 tests whether that makes a difference here.
+COLOUR_FEATURES = ["u_g", "g_r", "r_i", "i_z"]
+
 # The target column and the fixed class order we use everywhere, so that
 # confusion matrices and reports line up across experiments.
 TARGET = "class"
@@ -79,11 +86,22 @@ def load_data(path=DEFAULT_DATA_PATH, drop_sentinels=True, verbose=False):
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(
-            f"Could not find {path}. Download star_classification.csv from the "
-            f"SDSS Kaggle dataset and place it in the data/ folder."
+            f"Could not find {path}.\n"
+            f"The catalogue is not in the repo. Get star_classification.csv "
+            f"(16 MB, 100,000 rows) and put it in data/.\n"
+            f"Then run `python tools/check_data.py` to confirm it is the right "
+            f"file; README.md > The data says where to get it."
         )
 
     df = pd.read_csv(path)
+
+    missing = [c for c in PHOTOMETRIC_FEATURES + [TARGET] if c not in df.columns]
+    if missing:
+        raise ValueError(
+            f"{path.name} is missing the column(s) {missing}. This is not the "
+            f"SDSS catalogue this project expects; run "
+            f"`python tools/check_data.py` to see what is wrong with it."
+        )
 
     n_before = len(df)
     if drop_sentinels:
@@ -124,6 +142,29 @@ def get_features_and_target(df, feature_set=None):
     X = df[feature_set]
     y = df[TARGET]
     return X, y
+
+
+def add_colour_indices(df):
+    """Return a copy of df with the four adjacent colour indices added.
+
+    u_g = u - g, g_r = g - r, r_i = r - i, i_z = i - z. The five magnitudes
+    stay in the frame, so a caller can ask for colours alone, magnitudes alone,
+    or any mixture through `feature_set`.
+    """
+    out = df.copy()
+    for name in COLOUR_FEATURES:
+        left, right = name.split("_")
+        out[name] = df[left] - df[right]
+    return out
+
+
+def majority_class_share(y):
+    """Accuracy of the one-word rule: always answer the commonest class.
+
+    Every accuracy in this project is compared against this, because on a set
+    that is 59% galaxies a model has to beat 59% before it has shown anything.
+    """
+    return y.value_counts(normalize=True).max()
 
 
 def split_data(X, y, test_size=TEST_SIZE, random_state=RANDOM_STATE):
