@@ -1,9 +1,9 @@
 # Stellar Classifier
 
 A telescope records how bright an object looks through five colour filters.
-This project takes those five numbers and guesses whether the object is a star,
-a galaxy, or a quasar. The interesting part is not the guess. It is how far the
-guess can be trusted.
+This project takes those five numbers and guesses what the object is: a star, a
+galaxy, or a quasar (the blazing core of a far-off galaxy). The interesting part
+is not the guess. It is how far the guess can be trusted.
 
 ![Three accuracies as bars. On a random split the model gets 87 percent right. Trained on the bright half of the sky and tested on the faint half it gets 53 percent; the other way round, 52 percent. A dashed line marks the 59 percent you score by always answering "galaxy", and both shifted bars fall short of it.](docs/shift.png)
 
@@ -23,10 +23,10 @@ be re-run, and then tried to break the result.
 pip install -r requirements.txt
 # download star_classification.csv from Kaggle (search "Stellar Classification
 # Dataset SDSS17", 16 MB) and put it in data/
-python run.py all        # all five experiments, about 20 minutes on 2 cores
+python run.py all        # all five experiments, 18 minutes on a busy 2-core box
 ```
 
-`python run.py 05` alone reproduces the number in the picture (about 2 minutes).
+`python run.py 05` alone reproduces the number in the picture.
 `python tools/make_figure.py` redraws the picture from that run.
 
 ## The data
@@ -66,18 +66,19 @@ Same split, same metrics, four models.
 
 | Model | Accuracy | Macro-F1 | Weighted-F1 | Fit time |
 |---|---|---|---|---|
-| Random forest | 0.8742 | 0.8390 | 0.8726 | 34 s |
-| k-nearest neighbours | 0.8625 | 0.8244 | 0.8607 | 0.2 s |
-| Gradient boosting | 0.8175 | 0.7598 | 0.8098 | 49 s |
+| Random forest | 0.8742 | 0.8390 | 0.8726 | 44 s |
+| k-nearest neighbours | 0.8625 | 0.8244 | 0.8607 | 0.3 s |
+| Gradient boosting | 0.8175 | 0.7598 | 0.8098 | 90 s |
 | Logistic regression | 0.7576 | 0.6702 | 0.7366 | 0.6 s |
 
 Per class, the forest gets F1 0.93 on galaxies, 0.81 on quasars, 0.79 on stars.
-Fit times are from one run on a 2-core machine and move around with hardware.
+Fit times are from one run on a busy 2-core machine. They move with hardware
+and say nothing about how good a model is.
 
 The linear model trailing by 12 points says the classes are not separable by
 straight boundaries. k-NN coming within 1.2 points of the forest, in a fraction
-of the time, says the forest is not doing anything clever here: with five
-features, "what do the nearest neighbours look like" is most of the signal.
+of the fitting time, suggests the forest is not finding much structure beyond
+what the five nearest objects already show.
 
 ### 02, feature leakage
 
@@ -120,9 +121,11 @@ Drop one band, retrain, measure the cost: `u` 2.44 points, `r` 1.74, `g` 1.41,
 does not move (`z` first every time, standard deviations of 0.006 or less).
 
 The two measures disagree, and that is the useful part. Gini importance puts
-`z` first; the ablation puts `u` first. A feature can be used in many splits and
-still be replaceable by its neighbours, which is what `z` looks like here, while
-`u` carries something the other four do not cover.
+`z` first; the ablation puts `u` first. The reading I would defend is that a
+feature can be used in many splits and still be replaceable by the others,
+which is what `z` looks like here, while `u` carries something the other four
+do not cover. Built-in importance and ablation answer different questions, so
+one of them alone is a weak basis for "this band matters most".
 
 ### 05, dataset shift
 
@@ -166,6 +169,7 @@ src/evaluate.py        metrics, confusion matrices, figures
 experiments/01..05     one file per experiment, writes into results/
 tools/make_figure.py   redraws the README picture from results/
 tests/                 pytest suite, runs without the dataset
+notebooks/             the class notebook this grew out of, left as it was
 findings.md            the long write-up, with every table
 docs/shift.png         the picture above
 ```

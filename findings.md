@@ -102,18 +102,18 @@ baseline), Random Forest, Gradient Boosting, and k-Nearest Neighbors.
 
 | Model | Accuracy | Macro-F1 | Weighted-F1 | Fit time (s) |
 |---|---|---|---|---|
-| Random Forest | 0.8742 | 0.8390 | 0.8726 | 33.9 |
-| k-Nearest Neighbors | 0.8625 | 0.8244 | 0.8607 | 0.17 |
-| Gradient Boosting | 0.8175 | 0.7598 | 0.8098 | 49.2 |
-| Logistic Regression | 0.7576 | 0.6702 | 0.7366 | 0.64 |
+| Random Forest | 0.8742 | 0.8390 | 0.8726 | 43.96 |
+| k-Nearest Neighbors | 0.8625 | 0.8244 | 0.8607 | 0.28 |
+| Gradient Boosting | 0.8175 | 0.7598 | 0.8098 | 89.74 |
+| Logistic Regression | 0.7576 | 0.6702 | 0.7366 | 0.58 |
 
-Fit times are from one run on a shared 2-core machine. They move with hardware
-and say nothing about how good a model is.
+Fit times are from one run on a shared 2-core machine with other work on it.
+They move with hardware and say nothing about how good a model is.
 
 **Findings.** Random Forest is the strongest model (87.4% accuracy, 0.839
 macro-F1), confirming its reputation on this task. Two results add useful
 context. First, k-Nearest Neighbors comes within ~1.2 points of Random Forest
-and fits in a fraction of a second against the forest's 34. A simple
+and fits in a fraction of a second against the forest's 44. A simple
 distance-based model nearly matches the ensemble here, which suggests the
 forest is not exploiting much structure that a neighbourhood rule misses.
 Second, Logistic Regression trails badly (75.8%), which indicates the classes
