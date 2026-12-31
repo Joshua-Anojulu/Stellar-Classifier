@@ -159,7 +159,7 @@ def run():
     # One short baseline mark per scenario: the one-word rule on that test half.
     for x, scenario in zip(xpos, order):
         base = table.loc[(scenario, "5 magnitudes"), "baseline"] * 100
-        ax.plot([x - 2 * width, x + 2 * width], [base, base],
+        ax.plot([x - 1.6 * width, x + 1.6 * width], [base, base],
                 color="#5b6670", linestyle="--", linewidth=1.1)
     ax.plot([], [], color="#5b6670", linestyle="--", linewidth=1.1,
             label="always guess \u201cgalaxy\u201d")
