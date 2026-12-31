@@ -13,7 +13,9 @@
 > all` on 31 December 2026 with Python 3.12.3, scikit-learn 1.10.0, pandas
 > 3.1.2 and numpy 2.6.0. Where a figure here differs from the first write-up,
 > it is because experiment 03 was corrected (see §5); the metrics of the other
-> four experiments came out identical to four decimal places.
+> four experiments came out identical to four decimal places. Experiment 06
+> (§8) was added afterwards and runs on the same loader, the same brightness
+> cut and the same forest.
 
 ---
 
@@ -25,15 +27,20 @@ routinely report high accuracy. This project asks a different question: not
 *how accurate* such a classifier can be, but *how reliable* that accuracy is
 under realistic conditions. Using 100,000 labelled SDSS objects and five
 photometric bands (u, g, r, i, z), a Random Forest reaches 87.4% accuracy.
-Through five experiments (model comparison, feature leakage, noise robustness,
-feature ablation, and dataset shift) the study shows that this headline number
-is fragile: under a realistic distribution shift it collapses to ~52%, below
-what always answering GALAXY would score; it inflates to 98% when a
-spectroscopically-derived near-label (redshift) is included; and it
-degrades sharply under feature noise, with the strongest clean-data model
-(Random Forest) proving the *least* noise-robust. The central conclusion is
+Through six experiments (model comparison, feature leakage, noise robustness,
+feature ablation, dataset shift, and feature representation) the study shows
+that this headline number is fragile: under a realistic distribution shift it
+collapses to ~52%, below what always answering GALAXY would score; it inflates
+to 98% when a spectroscopically-derived near-label (redshift) is included; and
+it degrades sharply under feature noise, with the strongest clean-data model
+(Random Forest) proving the *least* noise-robust. The last experiment asks
+whether the shift failure is the model or the features, and finds that
+replacing the raw magnitudes with colour indices, the same five numbers
+subtracted from each other, lifts the shifted model back above the baseline
+(66.1% and 75.8%) without changing the model at all. The central conclusion is
 that clean random-split accuracy substantially overstates real-world
-performance, and that robustness must be evaluated explicitly.
+performance, that robustness must be evaluated explicitly, and that a feature
+set chosen for a random split is not automatically the one that travels.
 
 ---
 
@@ -66,6 +73,9 @@ standard and instead concentrates on stress-testing the result.
   two standard importance measures disagree (§6).
 - A dataset-shift experiment quantifying the generalization gap between
   random-split and distribution-shifted evaluation (§7).
+- A feature-representation experiment showing that most of that gap is
+  recoverable by a change of coordinates the model could not make for itself
+  (§8), with a linear control that separates information from representation.
 
 ---
 
@@ -76,8 +86,10 @@ row containing the SDSS `-9999` "invalid measurement" sentinel, 99,999 objects
 remain. The classes are imbalanced: 59.4% GALAXY, 21.6% STAR, 19.0% QSO.
 
 **Features.** The five photometric magnitudes u, g, r, i, z form the "clean"
-feature set used throughout. Redshift is deliberately excluded from the default
-set and studied separately in §4, for the reasons established there.
+feature set, and every experiment uses it except the two where the feature set
+is itself the subject (§6, which removes bands, and §8, which replaces them
+with colour indices). Redshift is deliberately excluded from the default set
+and studied separately in §4, for the reasons established there.
 
 **Preprocessing.** Rows with the `-9999` sentinel in any photometric band are
 dropped, since they are not real measurements. A stratified 80/20 train/test
@@ -102,10 +114,10 @@ baseline), Random Forest, Gradient Boosting, and k-Nearest Neighbors.
 
 | Model | Accuracy | Macro-F1 | Weighted-F1 | Fit time (s) |
 |---|---|---|---|---|
-| Random Forest | 0.8742 | 0.8390 | 0.8726 | 43.96 |
-| k-Nearest Neighbors | 0.8625 | 0.8244 | 0.8607 | 0.28 |
-| Gradient Boosting | 0.8175 | 0.7598 | 0.8098 | 89.74 |
-| Logistic Regression | 0.7576 | 0.6702 | 0.7366 | 0.58 |
+| Random Forest | 0.8742 | 0.8390 | 0.8726 | 52.17 |
+| k-Nearest Neighbors | 0.8625 | 0.8244 | 0.8607 | 0.37 |
+| Gradient Boosting | 0.8175 | 0.7598 | 0.8098 | 105.85 |
+| Logistic Regression | 0.7575 | 0.6702 | 0.7366 | 0.97 |
 
 Fit times are from one run on a shared 2-core machine with other work on it.
 They move with hardware and say nothing about how good a model is.
@@ -113,7 +125,7 @@ They move with hardware and say nothing about how good a model is.
 **Findings.** Random Forest is the strongest model (87.4% accuracy, 0.839
 macro-F1), confirming its reputation on this task. Two results add useful
 context. First, k-Nearest Neighbors comes within ~1.2 points of Random Forest
-and fits in a fraction of a second against the forest's 44. A simple
+and fits in a third of a second against the forest's 52. A simple
 distance-based model nearly matches the ensemble here, which suggests the
 forest is not exploiting much structure that a neighbourhood rule misses.
 Second, Logistic Regression trails badly (75.8%), which indicates the classes
@@ -277,13 +289,14 @@ Class balance by regime (showing what shifts):
 | QSO | 0.107 | 0.272 |
 | STAR | 0.293 | 0.139 |
 
-Results:
+Results. The last column is the accuracy of answering GALAXY every time on that
+same test half, measured in the experiment rather than quoted from memory:
 
-| Scenario | Accuracy | Macro-F1 | Weighted-F1 |
-|---|---|---|---|
-| random split (no shift) | 87.21 | 83.62 | 87.04 |
-| bright → faint | 53.34 | 44.84 | 53.20 |
-| faint → bright | 51.59 | 45.76 | 50.12 |
+| Scenario | Accuracy | Macro-F1 | Weighted-F1 | Always GALAXY |
+|---|---|---|---|---|
+| random split (no shift) | 87.21 | 83.62 | 87.04 | 59.45 |
+| bright → faint | 53.34 | 44.84 | 53.20 | 58.91 |
+| faint → bright | 51.59 | 45.76 | 50.12 | 59.98 |
 
 Generalization gap (accuracy below the no-shift baseline): bright→faint −33.9
 points; faint→bright −35.6 points.
@@ -310,26 +323,115 @@ single split cannot fully separate the two contributions. The regime class
 balances are reported precisely so this limitation is transparent rather than
 hidden.
 
+§8 asks whether this failure belongs to the model or to the features it was
+given, and most of it turns out to belong to the features.
+
 ---
 
-## 8. Discussion
+## 8. Experiment 6: Colour Indices
 
-A consistent theme runs through all five experiments: the clean random-split
-accuracy of 87% is the *most* favourable number this task admits, and almost
-any realistic departure from ideal conditions reduces it. Including a
-spectroscopic near-label inflates it to a meaningless 98%; injecting feature
+**Question.** §7 leaves the classifier losing to a one-word rule as soon as the
+objects get fainter. Is that the model failing, or the representation? A
+magnitude mixes what an object is with how far away it is; a colour index
+(u−g, g−r, r−i, i−z) is one magnitude minus the next, so most of the brightness
+cancels and what remains is the shape of the spectrum. The two halves of §7
+differ mostly in brightness, so colours are the obvious thing to try.
+
+**Setup.** The same cleaned catalogue, the same brightness cut at the median r
+magnitude, the same Random Forest with the same settings. Three feature sets
+(the five magnitudes, the four colours, the four colours plus r as a brightness
+anchor) are run through the same three scenarios. Every cell reports the
+majority-class baseline of the half it was scored on.
+
+| Features | Random split | Bright → faint | Faint → bright |
+|---|---|---|---|
+| 5 magnitudes | 87.15 | 53.34 | 51.59 |
+| 4 colours | 86.42 | **66.13** | **75.84** |
+| 4 colours + r | **88.61** | **69.99** | 68.75 |
+| always GALAXY | 59.45 | 58.91 | 59.98 |
+
+Macro-F1 for the same cells: magnitudes 83.55 / 44.84 / 45.76, colours
+82.68 / 61.66 / 74.12, colours plus r 85.29 / 64.73 / 68.34.
+
+A note on one number: the random-split row for the five magnitudes reads 87.15
+here against 87.21 in §7. The two use the same rows, but §7 trains on them in
+the order `train_test_split` returns and §8 in catalogue order, and the
+forest's bootstrap draws from the array as it is given. The 0.06 is row order,
+not a different experiment. The shifted rows are built the same way in both and
+agree exactly.
+
+**Findings.** Three, and only the first was the one being looked for.
+
+*The shift is largely survivable.* Colours alone turn 53.3 into 66.1 and 51.6
+into 75.8, from below the one-word rule to clearly above it in both directions.
+Nothing about the model changed: same forest, same hyper-parameters, same split,
+no tuning. The honest reading of §7 is therefore not "random forests do not
+transfer across brightness regimes" but "raw magnitudes do not, and most of
+what was lost comes back with a feature set that does not encode brightness."
+
+*It is a trade, not a free win.* On a random split, colours alone are slightly
+worse than raw magnitudes (86.42 against 87.15): absolute brightness does carry
+signal when the test objects resemble the training ones. Keeping one magnitude
+beside the colours is the best feature set on a random split (88.61) and under
+bright→faint (69.99), yet the worst of the two colour sets under faint→bright
+(68.75 against 75.84). A feature asked to work outside its training range costs
+exactly where the range moves, which is what makes the pattern believable
+rather than lucky.
+
+*The colours add no information.* u−g is a subtraction of two numbers the
+model already had, and the colours plus r are an invertible linear
+transformation of the five magnitudes, so the feature set carries the same
+information either way. The control for this is to run the identical
+comparison through logistic regression, for which that change of coordinates is
+nearly a no-op:
+
+| Model | Bright → faint, magnitudes | Bright → faint, colours + r | Difference |
+|---|---|---|---|
+| Logistic regression | 66.40 | 66.24 | −0.16 |
+| Random Forest | 53.34 | 69.99 | +16.65 |
+
+On the random split the linear model gives 75.95 either way, identical to two
+decimals. So the gain is not new information; it is that a tree splits one
+feature at a time, so a boundary such as "u−g above 1.2" needs a staircase of
+axis-aligned cuts in magnitude space and a single cut in colour space. The
+transform is free for a model that can already form linear combinations and
+decisive for one that cannot.
+
+**Caveat.** This says nothing about shifts that are not about brightness. A
+colour index is invariant to how bright an object looks, which is exactly the
+variable that was shifted here, so the experiment is a fair test of that
+hypothesis and no evidence at all about, say, a change of instrument. And
+66-76% is still far below the 87% a random split reports.
+
+---
+
+## 9. Discussion
+
+A consistent theme runs through the first five experiments: the clean
+random-split accuracy of 87% is the *most* favourable number this task admits,
+and almost any realistic departure from ideal conditions reduces it. Including
+a spectroscopic near-label inflates it to a meaningless 98%; injecting feature
 noise drives it below 60% by a quarter-std perturbation; and a realistic
 brightness shift roughly halves it. The model that wins on clean data (Random
 Forest) is simultaneously the least robust to noise.
 
+The sixth experiment adds the other half of that thought. A stress test says
+where a model breaks; it does not say that the breakage is inevitable. Here,
+most of the shift failure was a feature set chosen for a random split, and a
+change of coordinates that adds no information at all recovered 12.8 and 24.3
+points of it. The two conclusions belong together: measure robustness explicitly, then
+treat what you find as a thing to fix rather than a verdict.
+
 The implication for real astronomical pipelines is that a single held-out
 accuracy is an inadequate summary of a classifier's reliability. Robustness
-under noise and distribution shift, and care about which features are genuinely
-available at prediction time, matter at least as much as the headline score.
+under noise and distribution shift, care about which features are genuinely
+available at prediction time, and a feature representation picked for the
+population you will actually be asked about, matter at least as much as the
+headline score.
 
 ---
 
-## 9. Limitations
+## 10. Limitations
 
 - A single dataset (SDSS) is used; cross-survey generalization is not tested.
 - Only classical models are compared; no deep-learning baseline at scale.
@@ -337,16 +439,21 @@ available at prediction time, matter at least as much as the headline score.
   error.
 - The dataset-shift experiment cannot cleanly separate covariate shift from
   label shift (see §7 caveat).
+- The colour-index result (§8) is tested against a brightness shift only, which
+  is the shift colours are built to be invariant to.
+- Nothing is tuned. Every model runs on scikit-learn defaults.
 - Spectroscopic labels are treated as ground truth.
 
 ---
 
-## 10. Conclusion
+## 11. Conclusion
 
 On a thoroughly studied benchmark, a standard Random Forest classifies SDSS
 sources at 87% accuracy, but that number is fragile. Across feature leakage,
 noise, feature ablation, and dataset shift, this study shows that clean
 random-split accuracy substantially overstates real-world performance, and that
-the clean-data winner is not necessarily the most reliable model. Performance
-should be judged under noise and distribution shift, not just on a clean test
-set.
+the clean-data winner is not necessarily the most reliable model. The last
+experiment shows the other side of it: once the breakage is measured, a large
+part of it can be traced to the feature set and taken back without touching the
+model. Performance should be judged under noise and distribution shift, not
+just on a clean test set, and the feature set should be judged there too.
