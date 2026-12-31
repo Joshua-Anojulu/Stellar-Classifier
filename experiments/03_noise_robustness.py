@@ -78,14 +78,23 @@ def run():
         model.fit(X_train, y_train)
     print("All models trained on clean data.\n")
 
-    # For each model, sweep noise levels and record accuracy.
+    # Build the noisy test sets ONCE, before touching any model, so that every
+    # model is scored on the exact same perturbed rows at a given noise level.
+    # (Drawing fresh noise inside the model loop would compare each model on a
+    # different realisation, and the differences between the curves would then
+    # be part model and part luck of the draw.)
     rng = np.random.default_rng(RANDOM_STATE)
+    noisy_tests = {
+        level: add_relative_noise(X_test, level, feature_stds, rng)
+        for level in NOISE_LEVELS
+    }
+
+    # For each model, sweep noise levels and record accuracy.
     results = {}  # name -> list of accuracies aligned with NOISE_LEVELS
     for name, model in models.items():
         accs = []
         for level in NOISE_LEVELS:
-            X_noisy = add_relative_noise(X_test, level, feature_stds, rng)
-            acc = accuracy_score(y_test, model.predict(X_noisy))
+            acc = accuracy_score(y_test, model.predict(noisy_tests[level]))
             accs.append(acc)
         results[name] = accs
         # Quick console line: clean -> heaviest-noise accuracy.
