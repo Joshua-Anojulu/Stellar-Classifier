@@ -13,6 +13,9 @@ run.py does it.
 import importlib.util
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
@@ -63,6 +66,28 @@ def test_the_two_shift_directions_are_each_other_reversed():
     faint_train, bright_test = found["faint -> bright"]
     assert np.array_equal(bright_train, bright_test)
     assert np.array_equal(faint_train, faint_test)
+
+
+def test_the_whole_experiment_runs_on_a_small_frame(monkeypatch):
+    """One end-to-end pass: load, make the colours, fit every feature set in
+    every scenario, build the table and draw the figure. Somebody without the
+    catalogue still gets this far, and a crash in the plotting or the saving
+    would otherwise only show up eighteen minutes into a real run."""
+    saved = {}
+    monkeypatch.setattr(colour_experiment, "load_data", lambda **kw: frame(300))
+    monkeypatch.setattr(colour_experiment, "save_table",
+                        lambda df, name, **k: saved.setdefault(name, df))
+    monkeypatch.setattr(colour_experiment, "save_figure",
+                        lambda fig, *a, **k: plt.close(fig))
+
+    table = colour_experiment.run()
+
+    assert set(saved) == {"06_colour_indices.csv", "06_colour_indices_linear.csv"}
+    assert len(table) == 9  # three feature sets in three scenarios
+    assert table["accuracy"].between(0, 1).all()
+    for scenario in ("random split", "bright -> faint", "faint -> bright"):
+        for features in colour_experiment.FEATURE_SETS:
+            assert (scenario, features) in table.index
 
 
 def test_every_score_is_reported_against_the_baseline_of_its_own_test_half():
