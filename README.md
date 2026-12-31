@@ -194,9 +194,11 @@ feature's own spread. They run on push in `.github/workflows/check.yml`.
 ## Where it came from
 
 `notebooks/Machine_Learning_Project.ipynb` is the original: load, fit a random
-forest, print 87.38%, save the model. The five experiments are what I did next,
-and the structure under `src/` exists so they all see the same data and the same
-split.
+forest, print 87.38%, save the model. The 87.42% on this page is the same model
+on the same seed after the one sentinel row is dropped, which shifts the split
+by a single object. I checked that this is the whole difference between the two
+numbers. The five experiments are what I did next, and the structure under
+`src/` exists so every one of them sees the same data and the same split.
 
 Reproduced on 31 December 2026 with Python 3.12.3, scikit-learn 1.10.0,
 pandas 3.1.2 and numpy 2.6.0. Every number on this page and in `findings.md`
