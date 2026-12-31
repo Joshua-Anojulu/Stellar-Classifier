@@ -15,7 +15,7 @@ comes from and where it goes.
 
 Nothing here is new to astronomy. It is a careful version of a standard
 exercise: I took a one-notebook class project, rebuilt it so every result can
-be re-run, and then tried to break the result.
+be re-run, and then went looking for ways to break it.
 
 ## Try it
 
