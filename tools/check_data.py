@@ -2,7 +2,7 @@
 check_data.py
 -------------
 Says whether the CSV in data/ is the file every number in this repo was
-measured on, before you spend eighteen minutes finding out it was not.
+measured on, before you spend twenty minutes finding out it was not.
 
 The catalogue cannot be committed here, so a stranger has to fetch their own
 copy. This checks the copy they got: the columns, the row count, the class

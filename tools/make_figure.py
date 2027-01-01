@@ -15,6 +15,9 @@ and writes:
 Both experiments report the majority-class baseline of the half they were
 scored on, so the dashed marks come out of the same tables as the bars.
 
+The text is set in Inter where that is installed, and otherwise in DejaVu Sans,
+which comes with matplotlib.
+
 Run from the repo root:
     python tools/make_figure.py
 """
@@ -25,12 +28,16 @@ import sys
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 SHIFT = ROOT / "results" / "05_dataset_shift.csv"
 COLOURS = ROOT / "results" / "06_colour_indices.csv"
 DOCS = ROOT / "docs"
+
+if "Inter" in font_manager.get_font_names():
+    plt.rcParams["font.family"] = "Inter"
 
 INK = "#1a1a1a"
 MUTED = "#5b6670"
@@ -70,6 +77,13 @@ def baseline_mark(ax, value, y, half=0.3):
             color=MUTED, linestyle="--", linewidth=1.2, zorder=3)
 
 
+def number(ax, value, y, size):
+    """At the end of the bar and inside it, because next to it the gate can run
+    through the number."""
+    ax.text(value - 1.0, y, f"{value:.0f}%", va="center", ha="right",
+            color="white", fontsize=size, fontweight="bold", zorder=4)
+
+
 def draw_shift(table):
     acc = [table.loc[k, "accuracy"] * 100 for k in SHIFT_ORDER]
     base = [table.loc[k, "baseline"] * 100 for k in SHIFT_ORDER]
@@ -79,11 +93,11 @@ def draw_shift(table):
     ax.barh(ypos, acc, height=0.42, color=[BLUE, ORANGE, ORANGE])
 
     for y, value, b in zip(ypos, acc, base):
-        ax.text(value + 1.0, y, f"{value:.0f}%", va="center", ha="left",
-                color=INK, fontsize=13, fontweight="bold")
+        number(ax, value, y, 13)
         baseline_mark(ax, b, y)
 
-    ax.text(base[1] + 1.2, -0.62, "always guess \u201cgalaxy\u201d: 59%",
+    ax.text(base[0] + 1.2, -0.45, "always guess \u201cgalaxy\u201d: "
+            f"{min(base):.0f} to {max(base):.0f}%",
             color=MUTED, fontsize=10.5, ha="left", va="center")
     ax.set_yticks(ypos, [SHIFT_LABELS[k] for k in SHIFT_ORDER],
                   fontsize=10.5, color=INK)
@@ -109,8 +123,7 @@ def draw_colours(table):
             y = row + (n - 0.5) * height
             value = table.loc[(scenario, features), "accuracy"] * 100
             ax.barh([y], [value], height=height * 0.88, color=colour)
-            ax.text(value + 1.0, y, f"{value:.0f}%", va="center", ha="left",
-                    color=INK, fontsize=11.5, fontweight="bold")
+            number(ax, value, y, 11.5)
         baseline_mark(ax, table.loc[(scenario, "5 magnitudes"), "baseline"] * 100,
                       row, half=0.42)
 

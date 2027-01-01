@@ -13,8 +13,8 @@ Why these four:
   - Gradient Boosting    : another tree ensemble, usually a bit stronger than
         Random Forest but slower to train. Good comparison point.
   - k-Nearest Neighbors  : a simple distance-based model. Included because it
-        is extremely sensitive to noise and scaling, which makes the noise-
-        robustness experiment more interesting (it should degrade fastest).
+        is sensitive to noise and scaling, which makes the noise-robustness
+        experiment more interesting. (The random forest degraded faster.)
 
 Each builder returns a fresh, unfitted estimator with a fixed random_state so
 results are reproducible. We expose `get_models()` which returns a dict mapping

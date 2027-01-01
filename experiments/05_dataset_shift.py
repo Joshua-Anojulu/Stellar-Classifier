@@ -26,7 +26,7 @@ using the same model and the same number of training rows, so the comparison is
 fair. The gap between random-split accuracy and shifted accuracy IS the result.
 
 A caveat we state honestly: a brightness split also shifts the class balance
-(faint objects skew toward galaxies/quasars), so part of the gap is covariate
+(more quasars and fewer stars among the faint), so part of the gap is covariate
 shift and part is label shift. We report the test-set class balance in each
 regime so this is transparent rather than hidden.
 
@@ -137,7 +137,7 @@ def run():
     width = 0.38
     ax.bar(xpos - width / 2, accs, width, label="Accuracy", color="steelblue")
     ax.bar(xpos + width / 2, f1s, width, label="Macro F1", color="indianred")
-    # Each scenario's own one-word baseline, so a bar can be read against the
+    # Each scenario's own always-galaxy baseline, so a bar can be read against the
     # thing it has to beat rather than against zero.
     for x, name in zip(xpos, names):
         base = results[name]["baseline"] * 100
@@ -165,7 +165,7 @@ def run():
             continue
         gap_pts = gaps[name] * 100
         print(f"  {name:>22}: {gap_pts:+.2f} pts")
-    print("\nAgainst the one-word rule (always answer GALAXY) on the same test")
+    print("\nAgainst always answering GALAXY on the same test")
     print("set, where a negative number means the trained model loses to it:")
     for name in names:
         r = results[name]

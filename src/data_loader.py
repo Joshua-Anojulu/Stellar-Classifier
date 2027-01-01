@@ -3,10 +3,11 @@ data_loader.py
 --------------
 Loads and cleans the SDSS star/galaxy/quasar dataset.
 
-This is the foundation module: every experiment imports `load_data` and
-`split_data` from here so that all experiments use the *exact same* data and
-the *exact same* train/test split. That reproducibility is one of the things
-that turns a notebook into a research-style project.
+This is the foundation module: every experiment gets its data from `load_data`,
+and experiments 01 to 04 get their train/test split from `split_data`, two of
+them through `load_split`. So they use the *exact same* data and the *exact same*
+split. That reproducibility is one of the things that turns a notebook into a
+research-style project.
 
 The dataset (star_classification.csv) is the SDSS DR17-based Kaggle dataset:
 100,000 objects, each labeled GALAXY, STAR, or QSO (quasar).
@@ -54,7 +55,7 @@ CLASS_ORDER = ["GALAXY", "STAR", "QSO"]
 # magnitudes; leaving them in pollutes training. We drop any row containing one.
 SENTINEL_VALUE = -9999.0
 
-# Single source of truth for the split, so every experiment is comparable.
+# Single source of truth for the split, so experiments 01 to 04 are comparable.
 RANDOM_STATE = 42
 TEST_SIZE = 0.2
 
@@ -88,7 +89,7 @@ def load_data(path=DEFAULT_DATA_PATH, drop_sentinels=True, verbose=False):
         raise FileNotFoundError(
             f"Could not find {path}.\n"
             f"The catalogue is not in the repo. Get star_classification.csv "
-            f"(16 MB, 100,000 rows) and put it in data/.\n"
+            f"(17 MB, 100,000 rows) and put it in data/.\n"
             f"Then run `python tools/check_data.py` to confirm it is the right "
             f"file; README.md > The data says where to get it."
         )
@@ -159,10 +160,10 @@ def add_colour_indices(df):
 
 
 def majority_class_share(y):
-    """Accuracy of the one-word rule: always answer the commonest class.
+    """Accuracy of always answering the commonest class, which here is GALAXY.
 
-    Every accuracy in this project is compared against this, because on a set
-    that is 59% galaxies a model has to beat 59% before it has shown anything.
+    Experiments 05 and 06 put it next to every accuracy, because on a set that
+    is 59% galaxies a model has to beat 59% before it has shown anything.
     """
     return y.value_counts(normalize=True).max()
 
@@ -172,7 +173,8 @@ def split_data(X, y, test_size=TEST_SIZE, random_state=RANDOM_STATE):
 
     Stratify on y so the GALAXY/STAR/QSO proportions are preserved in both
     splits -- important because the classes are imbalanced (~59/22/19%).
-    The fixed random_state makes the split identical across every experiment.
+    The fixed random_state makes the split identical in experiments 01 to 04.
+    (04 also takes five others on purpose, to see whether the importances hold.)
     """
     return train_test_split(
         X, y,
@@ -185,7 +187,8 @@ def split_data(X, y, test_size=TEST_SIZE, random_state=RANDOM_STATE):
 def load_split(feature_set=None, path=DEFAULT_DATA_PATH, drop_sentinels=True, verbose=False):
     """Convenience one-liner: load, clean, select features, and split.
 
-    Most experiments call exactly this, so they all share identical data.
+    Experiments 01 and 03 call exactly this. 02 and 04 compare feature sets, so they
+    call the three steps themselves.
 
     Returns
     -------

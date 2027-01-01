@@ -96,8 +96,8 @@ def imbalanced_frame(n=600):
 
 
 def test_split_is_the_same_every_time():
-    """Every experiment calls split_data separately; if the split moved between
-    calls, no two experiments would be comparable."""
+    """Experiments 01 to 04 each call split_data; if the split moved between
+    calls, no two of them would be comparable."""
     df = imbalanced_frame()
     X, y = get_features_and_target(df)
     first = split_data(X, y)
@@ -110,7 +110,7 @@ def test_split_keeps_the_class_balance_and_the_test_size():
     """Stratified means exactly proportional, not approximately. The frame is
     600 rows at 60/20/20, so a correct test half is exactly 72/24/24 objects.
     A plain random split of the same frame lands on those three numbers about
-    once in a few hundred tries, so this fails if `stratify` ever goes away."""
+    once in a hundred tries, so this fails if `stratify` ever goes away."""
     df = imbalanced_frame()
     X, y = get_features_and_target(df)
     X_train, X_test, y_train, y_test = split_data(X, y)

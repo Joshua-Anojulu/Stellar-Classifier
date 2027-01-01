@@ -2,8 +2,8 @@
 Experiment 06: Colour Indices
 =============================
 Question: Experiment 05 showed the classifier falling below the always-galaxy
-          baseline when it is moved from the bright half of the sky to the
-          faint half. Is that the model, or is it the features? Astronomers
+          baseline when it is moved from the bright half of the catalogue to
+          the faint half. Is that the model, or is it the features? Astronomers
           classify on colours (u-g, g-r, r-i, i-z), not on raw magnitudes.
           Does switching to colours survive the shift any better?
 
@@ -156,7 +156,7 @@ def run():
             ax.text(x, value + 1.2, f"{value:.0f}", ha="center", va="bottom",
                     fontsize=9, color="#1a1a1a")
 
-    # One short baseline mark per scenario: the one-word rule on that test half.
+    # One short baseline mark per scenario: always answering GALAXY on that test half.
     for x, scenario in zip(xpos, order):
         base = table.loc[(scenario, "5 magnitudes"), "baseline"] * 100
         ax.plot([x - 1.6 * width, x + 1.6 * width], [base, base],

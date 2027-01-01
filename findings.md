@@ -12,10 +12,11 @@
 > **Reproduction.** Every number below comes from one re-run of `python run.py
 > all` on 31 December 2026 with Python 3.12.3, scikit-learn 1.10.0, pandas
 > 3.1.2 and numpy 2.6.0. Where a figure here differs from the first write-up,
-> it is because experiment 03 was corrected (see §5); the metrics of the other
-> four experiments came out identical to four decimal places. Experiment 06
-> (§8) was added afterwards and runs on the same loader, the same brightness
-> cut and the same forest.
+> it is because experiment 03 was corrected (see §5). The metrics of the other
+> four experiments came out the same to the last digit, except for one: logistic
+> regression scored 0.7576 in the first write-up and 0.7575 now. Experiment 06
+> (§8) is newer than the first write-up. It runs on the same loader, the same
+> brightness cut and the same forest.
 
 ---
 
@@ -73,9 +74,10 @@ standard and instead concentrates on stress-testing the result.
   two standard importance measures disagree (§6).
 - A dataset-shift experiment quantifying the generalization gap between
   random-split and distribution-shifted evaluation (§7).
-- A feature-representation experiment showing that most of that gap is
-  recoverable by a change of coordinates the model could not make for itself
-  (§8), with a linear control that separates information from representation.
+- A feature-representation experiment showing that 38% and 68% of that gap come
+  back when the forest gets four colours instead of the five magnitudes they are
+  made of (§8), with a linear control that separates information from
+  representation.
 
 ---
 
@@ -93,8 +95,9 @@ and studied separately in §4, for the reasons established there.
 
 **Preprocessing.** Rows with the `-9999` sentinel in any photometric band are
 dropped, since they are not real measurements. A stratified 80/20 train/test
-split (fixed random seed) preserves class proportions and is shared across
-experiments so results are comparable.
+split (fixed random seed) preserves class proportions and is shared by
+experiments 01 to 04, so their results are comparable. Experiments 05 and 06
+train on one half of the catalogue and test on the other (§7, §8).
 
 **Metrics.** Both accuracy and macro-F1 are reported. Because the classes are
 imbalanced, accuracy alone is misleading: always predicting "galaxy" would
@@ -208,8 +211,8 @@ than a point and the conclusion did not change.)
 model is the most fragile under noise.** Random Forest starts highest (87.4%)
 but degrades fastest, falling below every other model by a noise level of 0.25×
 std and staying last until the heaviest level, where Gradient Boosting drops
-below it. Logistic Regression, the weakest model on clean data, degrades most
-gently in absolute terms and is the best of the four at every level from 0.5×
+below it. Logistic Regression, the weakest model on clean data, loses the fewest
+points by the heaviest level and is the best of the four at every level from 0.5×
 std on (43.5% at the heaviest noise). In other words, clean-data accuracy does
 not predict noise robustness: a model can win the benchmark and still be the
 least trustworthy once measurements are imperfect. This is exactly the kind of
@@ -252,7 +255,7 @@ time.
 | r | 0.1629 | 0.0037 |
 
 The top-ranked feature (z) was identical across all five seeds, and the
-standard deviations are very small (≤0.006), so the ranking is stable and
+standard deviations are very small (0.0064 at most), so the ranking is stable and
 interpretable rather than a fluke of one split.
 
 **Findings, and a genuine disagreement.** The two measures of "importance"
@@ -302,9 +305,9 @@ Generalization gap (accuracy below the no-shift baseline): bright→faint −33.
 points; faint→bright −35.6 points.
 
 **Findings.** This is the strongest result in the study. Under a realistic
-brightness-based shift, accuracy collapses from 87% to ~52%, a ~34-point
-generalization gap, in both directions. That is not merely a weak score: it is
-below the majority-class baseline for the test half in both directions, since
+brightness-based shift, accuracy collapses from 87% to 53% in one direction and
+52% in the other, a generalization gap of 34 and 36 points. That is not merely a
+weak score: it is below the majority-class baseline for the test half in both directions, since
 always answering GALAXY scores 58.9% on the faint half and 60.0% on the bright
 half. A model that has learned nothing but the most common label would do
 better than the trained one here.
@@ -324,13 +327,13 @@ balances are reported precisely so this limitation is transparent rather than
 hidden.
 
 §8 asks whether this failure belongs to the model or to the features it was
-given, and most of it turns out to belong to the features.
+given, and a good part of it turns out to belong to the features.
 
 ---
 
 ## 8. Experiment 6: Colour Indices
 
-**Question.** §7 leaves the classifier losing to a one-word rule as soon as the
+**Question.** §7 leaves the classifier losing to the always-galaxy rule as soon as the
 objects get fainter. Is that the model failing, or the representation? A
 magnitude mixes what an object is with how far away it is; a colour index
 (u−g, g−r, r−i, i−z) is one magnitude minus the next, so most of the brightness
@@ -363,20 +366,21 @@ agree exactly.
 **Findings.** Three, and only the first was the one being looked for.
 
 *The shift is largely survivable.* Colours alone turn 53.3 into 66.1 and 51.6
-into 75.8, from below the one-word rule to clearly above it in both directions.
+into 75.8, from below the always-galaxy rule to clearly above it in both directions.
 Nothing about the model changed: same forest, same hyper-parameters, same split,
 no tuning. The honest reading of §7 is therefore not "random forests do not
-transfer across brightness regimes" but "raw magnitudes do not, and most of
-what was lost comes back with a feature set that does not encode brightness."
+transfer across brightness regimes" but "a random forest on raw magnitudes does
+not, and 38% and 68% of what was lost comes back with a feature set that does not
+encode brightness."
 
 *It is a trade, not a free win.* On a random split, colours alone are slightly
 worse than raw magnitudes (86.42 against 87.15): absolute brightness does carry
 signal when the test objects resemble the training ones. Keeping one magnitude
 beside the colours is the best feature set on a random split (88.61) and under
 bright→faint (69.99), yet the worst of the two colour sets under faint→bright
-(68.75 against 75.84). A feature asked to work outside its training range costs
-exactly where the range moves, which is what makes the pattern believable
-rather than lucky.
+(68.75 against 75.84). In both directions r lies outside everything the model was
+trained on, so that alone doesn't explain why it helps one way and hurts the
+other.
 
 *The colours add no information.* u−g is a subtraction of two numbers the
 model already had, and the colours plus r are an invertible linear
@@ -408,16 +412,16 @@ hypothesis and no evidence at all about, say, a change of instrument. And
 ## 9. Discussion
 
 A consistent theme runs through the first five experiments: the clean
-random-split accuracy of 87% is the *most* favourable number this task admits,
-and almost any realistic departure from ideal conditions reduces it. Including
-a spectroscopic near-label inflates it to a meaningless 98%; injecting feature
-noise drives it below 60% by a quarter-std perturbation; and a realistic
-brightness shift roughly halves it. The model that wins on clean data (Random
+random-split accuracy of 87% is a favourable number, and almost any realistic
+departure from ideal conditions reduces it. Including a spectroscopic near-label
+inflates it to a meaningless 98%; injecting feature noise drives it below 60% by
+a quarter-std perturbation; and a realistic brightness shift takes 34 and 36
+points off it. The model that wins on clean data (Random
 Forest) is simultaneously the least robust to noise.
 
 The sixth experiment adds the other half of that thought. A stress test says
 where a model breaks; it does not say that the breakage is inevitable. Here,
-most of the shift failure was a feature set chosen for a random split, and a
+a good part of the shift failure was a feature set chosen for a random split, and a
 change of coordinates that adds no information at all recovered 12.8 and 24.3
 points of it. The two conclusions belong together: measure robustness explicitly, then
 treat what you find as a thing to fix rather than a verdict.
@@ -441,7 +445,8 @@ headline score.
   label shift (see §7 caveat).
 - The colour-index result (§8) is tested against a brightness shift only, which
   is the shift colours are built to be invariant to.
-- Nothing is tuned. Every model runs on scikit-learn defaults.
+- Nothing is tuned. Every model runs on scikit-learn defaults, except that
+  logistic regression may take up to 1,000 steps instead of 100.
 - Spectroscopic labels are treated as ground truth.
 
 ---

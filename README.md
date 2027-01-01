@@ -271,11 +271,11 @@ of the default feature set, the split of 01 to 04 being identical and stratified
 every time it is taken, accuracy and macro-F1 pulling apart on imbalanced input, the
 confusion matrix not being transposed, the noise being scaled by each feature's
 own spread and drawn once so every model meets the same rows, the colours being
-the differences they claim to be, and in 06 that the cut is at the median
-brightness and every score is compared against the baseline of its own test half.
-Nothing checks yet which half a model learns on, and experiment 05 has no test of
-its own. GitHub runs them on every push to `main` and on every pull request
-(`.github/workflows/check.yml`).
+the differences they claim to be, and for 05 and 06 that the model trains on one
+half of the brightness and is tested on the other, that the random split next to it
+is as large and keeps the class shares, and that every score is compared against the
+baseline of its own test half. GitHub runs them on every push to `main`
+and on every pull request (`.github/workflows/check.yml`).
 
 ## Where it came from
 
@@ -292,4 +292,5 @@ the structure under `src/` exists so that all of them see the same data.
 Reproduced on 31 December 2026 with Python 3.12.3, scikit-learn 1.10.0,
 pandas 3.1.2 and numpy 2.6.0. Every result on this page and in `findings.md`
 comes from that run, except for what was measured on its own: the notebook's 87.38%,
-the 408 objects, and the forest on the same rows in another order.
+the 408 objects, the forest on the same rows in another order, and the one score of
+the first write-up that `findings.md` still quotes.
