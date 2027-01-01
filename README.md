@@ -2,23 +2,25 @@
 
 Is that dot in the sky a star, a galaxy, or a quasar (the blazing core of a far-off
 galaxy)? A telescope measures how bright it looks through five colour filters, and
-this project guesses the answer from those five numbers. The interesting part is not
-the guess. It is when the guess can be trusted.
+this project trains a model that guesses the answer from those five numbers. The
+interesting part is not the guess. It is when the guess can be trusted.
 
 ![Three accuracies as bars. On a random split the model gets 87 percent right. Trained on the brighter half of the catalogue and tested on the fainter half it gets 53 percent; the other way round, 52 percent. A dashed mark on each bar shows the 59 or 60 percent you score by always answering "galaxy", and both shifted bars fall short of it.](docs/shift.png)
 
 **Asked about objects like the ones it learned from, it is right 87% of the time.
 Asked about fainter ones, 53%.** Six in ten of these objects are galaxies, so
 whoever always says "galaxy" is right 59% of the time without looking. On the
-fainter objects the model does worse than that. And the faint ones are usually the
-ones to ask about, because the answer is known for the bright ones first.
+fainter objects the model does worse than that. And the faint ones are the ones worth
+asking about: the right answer comes from an object's spectrum, and that takes far
+more light than a photo through a filter.
 
 Then I went looking for why. How bright something looks depends on how far away it
-is. The differences between the five numbers, which astronomers call colours, depend
-on that much less. Given the differences, the same model gets 66% instead of 53%, and
-76% instead of 52% when it goes from faint to bright. That wins back 38% and 68% of
-what was lost, and nothing new was measured. Part of the failure was the form in which
-I handed the model its numbers.
+is. The differences between the five numbers, which astronomers call colours, depend on
+that much less for most objects. Given the differences, the same model gets 66% instead
+of 53%. The other way round, when it learns from the fainter half and is asked about the
+brighter one, it gets 76% instead of 52%. That wins back 38% and 68% of what was lost,
+and nothing new was measured. Part of the failure was the form in which I handed the
+model its numbers.
 
 Nothing here is new to astronomy. It is a careful version of a standard
 exercise: I took a one-notebook class project, rebuilt it so every result can
@@ -36,8 +38,8 @@ python run.py 06             # the colours on its own, 4 minutes
 python run.py all            # all six, 20 minutes
 ```
 
-Those times are from the run every number here comes from, on a shared 2-core
-machine. `python tools/make_figure.py` redraws both pictures on this page from
+Those times are from the run that the results on this page come from, on a shared
+2-core machine. `python tools/make_figure.py` redraws both pictures on this page from
 the results of your own run.
 
 ## The data
@@ -58,7 +60,7 @@ whether it is the one every number here was measured on: 16,655,862 bytes, MD5
 rows in another order, other objects land in the test part, and that already moves
 the forest by a few tenths of a point.
 
-Two choices worth naming:
+Three choices worth naming:
 
 - **Redshift is not a feature.** It comes from spectroscopy, the same
   observation that produced the labels, and it tracks the class almost
@@ -69,8 +71,8 @@ Two choices worth naming:
   is weak on the two rarer classes. Macro-F1 weights the three classes equally and
   shows that weakness. The tables of 03 and 06 show accuracy alone; for 06 the
   macro-F1 is in `findings.md`.
-- **The always-galaxy rule next to both in 05 and 06.** It says how much of a score
-  was free.
+- **The always-galaxy rule beside every score of 05 and 06.** Whoever always says
+  "galaxy" is right 59 or 60 times in a hundred, so only what is above that was earned.
 
 ## The six experiments
 
@@ -214,7 +216,7 @@ forest splits one feature at a time, so a boundary like "`u-g` above 1.2" takes 
 staircase of cuts in magnitude space and one cut in colour space.
 
 That also limits what this experiment shows. It is about the forest. The logistic
-regression beats the one-word rule from bright to faint on the raw magnitudes
+regression beats the always-galaxy rule from bright to faint on the raw magnitudes
 already, and from faint to bright it gets 39.8% with either set, the worst score
 on this page for a shift.
 
@@ -289,5 +291,5 @@ the structure under `src/` exists so that all of them see the same data.
 
 Reproduced on 31 December 2026 with Python 3.12.3, scikit-learn 1.10.0,
 pandas 3.1.2 and numpy 2.6.0. Every result on this page and in `findings.md`
-comes from that run, except the notebook's 87.38% and the 408 objects, which
-were counted on their own.
+comes from that run, except for what was measured on its own: the notebook's 87.38%,
+the 408 objects, and the forest on the same rows in another order.
