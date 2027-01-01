@@ -5,7 +5,7 @@ This project takes those five numbers and guesses what the object is: a star, a
 galaxy, or a quasar (the blazing core of a far-off galaxy). The interesting part
 is not the guess. It is how far the guess can be trusted.
 
-![Three accuracies as bars. On a random split the model gets 87 percent right. Trained on the bright half of the sky and tested on the faint half it gets 53 percent; the other way round, 52 percent. A dashed mark on each bar shows the 59 percent you score by always answering "galaxy", and both shifted bars fall short of it.](docs/shift.png)
+![Three accuracies as bars. On a random split the model gets 87 percent right. Trained on the brighter half of the catalogue and tested on the fainter half it gets 53 percent; the other way round, 52 percent. A dashed mark on each bar shows the 59 or 60 percent you score by always answering "galaxy", and both shifted bars fall short of it.](docs/shift.png)
 
 **The honest number: 87% correct on a random split, 53% when the objects it is
 asked about are fainter than the ones it learned from.** Always answering
@@ -14,8 +14,9 @@ uses no measurements at all.
 
 Then I went looking for why. Subtracting the five numbers from each other
 first, which is how astronomers compare objects, puts the same model back above
-that rule in both directions: 66% and 76% instead of 53% and 52%. So a good
-part of the failure was not the shift itself. It was what I handed the model.
+that rule in both directions: 66% and 76% instead of 53% and 52%. That wins back
+38% and 68% of what the shift had cost, with nothing measured that was not there
+before. Part of the failure was the form in which I handed this model its numbers.
 
 Nothing here is new to astronomy. It is a careful version of a standard
 exercise: I took a one-notebook class project, rebuilt it so every result can
@@ -25,7 +26,7 @@ be re-run, and then went looking for ways to break it.
 
 ```bash
 pip install -r requirements.txt
-# put star_classification.csv in data/ (16 MB, see "The data" below)
+# put star_classification.csv in data/ (17 MB, see "The data" below)
 python tools/check_data.py   # is this the file the numbers below come from?
 
 python run.py 05             # the shift on its own, 1 minute
@@ -45,13 +46,14 @@ redshift. The classes are uneven: 59.4% galaxies, 21.6% stars, 19.0% quasars.
 Exactly one row carries the SDSS `-9999` "no valid measurement" sentinel in a
 band; `src/data_loader.py` drops it, which leaves 99,999 objects.
 
-The CSV is not in the repo and `data/` is gitignored. It is the Kaggle
-"Stellar Classification Dataset SDSS17" file, which needs a free account;
-copies of the same file are mirrored elsewhere, and the catalogue behind it is
-public SDSS data. Whatever copy you get, `python tools/check_data.py` tells you
+The CSV is not in the repo, and git ignores it. It is the file of the Kaggle
+"Stellar Classification Dataset - SDSS17" by fedesoriano, which needs a free
+account; copies of the same file are mirrored elsewhere, and the catalogue behind
+it is public SDSS data ([Abdurro'uf et al. 2022, ApJS 259, 35](https://doi.org/10.3847/1538-4365/ac4414)). Whatever copy you get, `python tools/check_data.py` tells you
 whether it is the one every number here was measured on: 16,655,862 bytes, MD5
 `92a559f93cda6ddcd893ffb977a2ee6d`, 100,000 rows, 59445 galaxies, 21594 stars,
-18961 quasars. A different copy still runs, but the fourth decimal will move.
+18961 quasars. A different copy still runs, but its numbers will differ: the same
+rows in another order already move the forest by a few tenths of a point.
 
 Two choices worth naming:
 
@@ -60,8 +62,8 @@ Two choices worth naming:
   directly. Handing it to the model is close to handing it the answer, so the
   default feature set is the five bands only. Experiment 02 measures what
   happens if you ignore that.
-- **Macro-F1 next to accuracy, and both next to the one-word rule.** With 59%
-  galaxies, accuracy flatters a model that is weak on the two rarer classes.
+- **Macro-F1 next to accuracy, and the one-word rule next to both in 05 and 06.**
+  With 59% galaxies, accuracy flatters a model that is weak on the two rarer classes.
   Macro-F1 weights the three classes equally and shows that weakness; the
   always-galaxy baseline says how much of a score was free.
 
@@ -73,7 +75,7 @@ Two choices worth naming:
 | 02 | How much does redshift inflate the score? | 87.4% to 98.0%, with redshift taking 66% of the forest's feature importance |
 | 03 | How fast does each model fall apart under measurement noise? | The best clean model degrades fastest |
 | 04 | Which bands carry the signal? | Dropping `u` costs the most (2.4 points); the importance ranking is stable across seeds |
-| 05 | What if the test objects are not like the training objects? | 87% to about 52%, below the always-galaxy baseline |
+| 05 | What if the test objects are not like the training objects? | 87% falls to 53% and 52%, below the always-galaxy baseline |
 | 06 | Is that the model or the features? | Colours instead of raw magnitudes: 66% and 76%, above the baseline again |
 
 ### 01, model comparison
@@ -134,7 +136,7 @@ level from 0.5 on. A clean benchmark table cannot tell you this.
 
 Drop one band, retrain, measure the cost: `u` 2.44 points, `r` 1.74, `g` 1.41,
 `z` 1.30, `i` 0.79. Retrained under five seeds, the forest's importance ranking
-does not move (`z` first every time, standard deviations of 0.006 or less).
+does not move (`z` first every time, standard deviations of 0.0064 or less).
 
 The two measures disagree, and that is the useful part. Gini importance puts
 `z` first; the ablation puts `u` first. The reading I would defend is that a
@@ -154,8 +156,8 @@ a faint half, train on one, test on the other.
 | Bright to faint | 53.34 | 44.84 | 58.91 |
 | Faint to bright | 51.59 | 45.76 | 59.98 |
 
-Both directions land about 34 points below the random split, and below the
-always-galaxy baseline for their test half. The galaxy share barely moves
+The two directions land 33.9 and 35.6 points below the random split, and below
+the always-galaxy baseline for their test half. The galaxy share barely moves
 between the halves (0.600 and 0.589), so this is not just the majority class
 shifting. What inverts is the rest: quasars go from 11% of the bright half to
 27% of the faint half, stars from 29% down to 14%.
@@ -192,33 +194,39 @@ forest with the same settings; nothing was tuned.
 than raw magnitudes (86.42 against 87.15). Absolute brightness does carry real
 signal when the test objects look like the training ones. Keeping one magnitude
 alongside the colours is the best of the three on a random split (88.61) and the
-best under bright-to-faint (69.99), but it is the worst of the two colour sets
-in the other direction (68.75 against 75.84), which is what you would expect
-from a feature that is out of its training range.
+best under bright-to-faint (69.99), but it is the worse of the two colour sets
+in the other direction (68.75 against 75.84). I can't say why it helps one way and
+hurts the other: in both, `r` lies outside everything the model was trained on.
 
 **The colours carry no new measurements.** `u-g` is a subtraction of two
 numbers the model already had, and colours plus `r` are the five magnitudes in
 different coordinates, so nothing was added. To check that, the same comparison
 runs through logistic regression, where that change of coordinates is almost a
 no-op: it moves by 0.16 points at most (66.40 to 66.24 under bright-to-faint),
-against the forest's 16.65. The gain is not information. It is that a forest
-splits one feature at a time, so a boundary like "`u-g` above 1.2" takes a
+against the forest's 16.65. So the gain is not information. My reading is that a
+forest splits one feature at a time, so a boundary like "`u-g` above 1.2" takes a
 staircase of cuts in magnitude space and one cut in colour space.
+
+That also limits what this experiment shows. It is about the forest. The logistic
+regression beats the one-word rule from bright to faint on the raw magnitudes
+already, and from faint to bright it gets 39.8% with either set, the worst score
+on this page for a shift.
 
 ## What this does not show
 
 - One survey, one catalogue. Nothing here says how the model travels to another
   instrument.
 - The brightness split moves the feature distribution and the class mix at the
-  same time, so I cannot say how much of the 34-point fall is which. The class
+  same time, so I cannot say how much of the fall is which. The class
   shares above are there so you can judge it.
-- Colours recover a lot of the shift, not all of it. 66% and 76% are well under
-  the 87% a random split reports, and I did not test whether they hold up under
+- Colours win back part of what the shift cost, not all of it. 66% and 76% are well
+  under the 87% a random split reports, and I did not test whether they hold up under
   a shift that is not about brightness.
 - The noise is Gaussian and injected by me. Real photometric error is not that
   tidy.
 - Spectroscopic labels are taken as truth.
-- Classical models only, with default settings and no tuning. A tuned model
+- Classical models only, with scikit-learn's default settings and no tuning (the
+  logistic regression may take more steps than the default). A tuned model
   would score higher on the clean split; whether it would hold up better under
   shift is not something I tested.
 
@@ -227,7 +235,7 @@ staircase of cuts in magnitude space and one cut in colour space.
 ```
 run.py                 experiment runner (experiment files start with a digit,
                        so they are run by path, not imported)
-src/data_loader.py     load, drop sentinels, select features, one shared split
+src/data_loader.py     load, drop sentinels, select features, the split of 01 to 04
 src/models.py          the four models
 src/evaluate.py        metrics, confusion matrices, figures
 experiments/01..06     one file per experiment, writes into results/
@@ -251,23 +259,27 @@ python -m pytest
 The tests use small frames built in the test file, so they need no download and
 finish in seconds. They cover the parts where a silent mistake would spoil every
 number downstream: the sentinel rows really being dropped, redshift staying out
-of the default feature set, the split being identical and stratified every time
-it is taken, accuracy and macro-F1 pulling apart on imbalanced input, the
+of the default feature set, the split of 01 to 04 being identical and stratified
+every time it is taken, accuracy and macro-F1 pulling apart on imbalanced input, the
 confusion matrix not being transposed, the noise being scaled by each feature's
 own spread and drawn once so every model meets the same rows, the colours being
-the differences they claim to be, and every score being compared against the
-baseline of its own test half. They run on push in `.github/workflows/check.yml`.
+the differences they claim to be, and every score in 06 being compared against
+the baseline of its own test half. The halves of 05 and 06 and the baseline in 05
+have no test of their own. GitHub runs them on every push
+(`.github/workflows/check.yml`).
 
 ## Where it came from
 
 `notebooks/Machine_Learning_Project.ipynb` is the original: load, fit a random
 forest, print 87.38%, save the model. The 87.42% on this page is the same model
-on the same seed after the one sentinel row is dropped, which shifts the split
-by a single object. I ran it both ways to be sure that is the whole difference
-between the two numbers. The six experiments are what I did next, and the
-structure under `src/` exists so every one of them sees the same data and the
-same split.
+on the same seed after the one sentinel row is dropped. That one row is enough to
+change which objects are drawn: 408 of the 20,000 test objects are different ones.
+I ran it both ways to be sure that is the whole difference between the two numbers.
+
+The notebook already had a first look at the importances, at redshift and at
+noise. The six experiments do those again with fixed seeds and add the rest, and
+the structure under `src/` exists so that all of them see the same data.
 
 Reproduced on 31 December 2026 with Python 3.12.3, scikit-learn 1.10.0,
-pandas 3.1.2 and numpy 2.6.0. Every number on this page and in `findings.md`
-comes from that run.
+pandas 3.1.2 and numpy 2.6.0. Every result on this page and in `findings.md`
+comes from that run, except the notebook's 87.38%.
