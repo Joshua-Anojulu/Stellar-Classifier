@@ -170,7 +170,7 @@ far away it is. A colour is one magnitude minus the next (`u-g`, `g-r`, `r-i`,
 spectrum. The two halves in experiment 05 differ mostly in brightness, so this
 is the obvious thing to try.
 
-![Six accuracies as bars, two per split. On a random split raw magnitudes get 87 percent and colours 86. From the bright half to the faint half, magnitudes get 53 percent and colours 66. From the faint half to the bright half, magnitudes get 52 percent and colours 76. A dashed mark shows the 59 percent for always answering "galaxy": only the two magnitude bars under shift fall short of it.](docs/colours.png)
+![Six accuracies as bars, two per split. On a random split raw magnitudes get 87 percent and colours 86. From the bright half to the faint half, magnitudes get 53 percent and colours 66. From the faint half to the bright half, magnitudes get 52 percent and colours 76. A dashed mark shows what always answering "galaxy" gets, 59 or 60 percent: only the two magnitude bars under shift fall short of it.](docs/colours.png)
 
 | Features | Random split | Bright to faint | Faint to bright |
 |---|---|---|---|
@@ -263,9 +263,10 @@ of the default feature set, the split of 01 to 04 being identical and stratified
 every time it is taken, accuracy and macro-F1 pulling apart on imbalanced input, the
 confusion matrix not being transposed, the noise being scaled by each feature's
 own spread and drawn once so every model meets the same rows, the colours being
-the differences they claim to be, and every score in 06 being compared against
-the baseline of its own test half. The halves of 05 and 06 and the baseline in 05
-have no test of their own. GitHub runs them on every push
+the differences they claim to be, and in 06 that the cut is at the median
+brightness and every score is compared against the baseline of its own test half.
+Nothing checks yet which half a model learns on, and experiment 05 has no test of
+its own. GitHub runs them on every push to `main` and on every pull request
 (`.github/workflows/check.yml`).
 
 ## Where it came from
@@ -282,4 +283,5 @@ the structure under `src/` exists so that all of them see the same data.
 
 Reproduced on 31 December 2026 with Python 3.12.3, scikit-learn 1.10.0,
 pandas 3.1.2 and numpy 2.6.0. Every result on this page and in `findings.md`
-comes from that run, except the notebook's 87.38%.
+comes from that run, except the notebook's 87.38% and the 408 objects, which
+were counted on their own.
