@@ -65,16 +65,18 @@ Two choices worth naming:
   directly. Handing it to the model is close to handing it the answer, so the
   default feature set is the five bands only. Experiment 02 measures what
   happens if you ignore that.
-- **Macro-F1 next to accuracy, and the one-word rule next to both in 05 and 06.**
-  With 59% galaxies, accuracy flatters a model that is weak on the two rarer classes.
-  Macro-F1 weights the three classes equally and shows that weakness; the
-  always-galaxy baseline says how much of a score was free.
+- **Macro-F1 next to accuracy.** With 59% galaxies, accuracy flatters a model that
+  is weak on the two rarer classes. Macro-F1 weights the three classes equally and
+  shows that weakness. The tables of 03 and 06 show accuracy alone; for 06 the
+  macro-F1 is in `findings.md`.
+- **The always-galaxy rule next to both in 05 and 06.** It says how much of a score
+  was free.
 
 ## The six experiments
 
 | | Question | Headline |
 |---|---|---|
-| 01 | How do four standard models compare on the same split? | Random forest 87.4%, k-NN 86.2%, gradient boosting 81.7%, logistic regression 75.8% |
+| 01 | How do four standard models compare on the same split? | Random forest 87.42%, k-NN 86.25%, gradient boosting 81.75%, logistic regression 75.75% |
 | 02 | How much does redshift inflate the score? | 87.4% to 98.0%, with redshift taking 66% of the forest's feature importance |
 | 03 | How fast does each model fall apart under measurement noise? | The best clean model degrades fastest |
 | 04 | Which bands carry the signal? | Dropping `u` costs the most (2.4 points); the importance ranking is stable across seeds |
@@ -92,7 +94,7 @@ Same split, same metrics, four models.
 | Gradient boosting | 0.8175 | 0.7598 | 0.8098 | 106 s |
 | Logistic regression | 0.7575 | 0.6702 | 0.7366 | 1.0 s |
 
-Per class, the forest gets F1 0.93 on galaxies, 0.81 on quasars, 0.79 on stars.
+Per class, the forest gets F1 0.926 on galaxies, 0.806 on quasars, 0.785 on stars.
 Fit times are from one run on a busy 2-core machine. They move with hardware
 and say nothing about how good a model is.
 
@@ -118,7 +120,7 @@ for.
 Each model is trained once on clean data, then scored on test features with
 Gaussian noise added. Noise is measured in multiples of each feature's own
 standard deviation, so one level means the same thing for every band. Every
-model is scored on the identical noisy rows at a given level.
+model is scored on the identical noisy rows at a given level. Accuracy in percent:
 
 | Noise (x std) | Logistic reg. | Random forest | Gradient boosting | k-NN |
 |---|---|---|---|---|
@@ -133,7 +135,8 @@ The ranking inverts. The random forest wins on clean data and is last of the
 four by a quarter of a standard deviation of noise, and it stays at the bottom
 until the heaviest level, where gradient boosting drops below it. Logistic
 regression, the worst model on clean data, is the best of the four at every
-level from 0.5 on. A clean benchmark table cannot tell you this.
+level from 0.5 on, though by then all four score less than the 59.45 that always
+answering "galaxy" gets. A clean benchmark table cannot tell you this.
 
 ### 04, which bands matter
 
@@ -170,8 +173,8 @@ shifting. What inverts is the rest: quasars go from 11% of the bright half to
 A magnitude says how bright an object looks, which mixes what it is with how
 far away it is. A colour is one magnitude minus the next (`u-g`, `g-r`, `r-i`,
 `i-z`), so most of the brightness cancels and what is left is the shape of the
-spectrum. The two halves in experiment 05 differ mostly in brightness, so this
-is the obvious thing to try.
+spectrum. The two halves in experiment 05 were cut by brightness, so this is the
+obvious thing to try.
 
 ![Six accuracies as bars, two per split. On a random split raw magnitudes get 87 percent and colours 86. From the bright half to the faint half, magnitudes get 53 percent and colours 66. From the faint half to the bright half, magnitudes get 52 percent and colours 76. A dashed mark shows what always answering "galaxy" gets, 59 or 60 percent: only the two magnitude bars under shift fall short of it.](docs/colours.png)
 
@@ -194,8 +197,8 @@ Three things come out of this, and only the first one is the one I went in for.
 forest with the same settings; nothing was tuned.
 
 **It is a trade, not a free win.** On a random split colours are slightly worse
-than raw magnitudes (86.42 against 87.15). Absolute brightness does carry real
-signal when the test objects look like the training ones. Keeping one magnitude
+than raw magnitudes (86.42 against 87.15). How bright an object looks does carry
+real signal when the test objects look like the training ones. Keeping one magnitude
 alongside the colours is the best of the three on a random split (88.61) and the
 best under bright-to-faint (69.99), but it is the worse of the two colour sets
 in the other direction (68.75 against 75.84). I can't say why it helps one way and
@@ -205,8 +208,8 @@ hurts the other: in both, `r` lies outside everything the model was trained on.
 numbers the model already had, and colours plus `r` are the five magnitudes in
 different coordinates, so nothing was added. To check that, the same comparison
 runs through logistic regression, where that change of coordinates is almost a
-no-op: it moves by 0.16 points at most (66.40 to 66.24 under bright-to-faint),
-against the forest's 16.65. So the gain is not information. My reading is that a
+no-op: it moves by 0.16 points at most (66.40 to 66.24 under bright-to-faint, where
+the forest gains 16.65). So the gain is not information. My reading is that a
 forest splits one feature at a time, so a boundary like "`u-g` above 1.2" takes a
 staircase of cuts in magnitude space and one cut in colour space.
 
