@@ -1,22 +1,24 @@
 # Stellar Classifier
 
-A telescope records how bright an object looks through five colour filters.
-This project takes those five numbers and guesses what the object is: a star, a
-galaxy, or a quasar (the blazing core of a far-off galaxy). The interesting part
-is not the guess. It is how far the guess can be trusted.
+Is that dot in the sky a star, a galaxy, or a quasar (the blazing core of a far-off
+galaxy)? A telescope measures how bright it looks through five colour filters, and
+this project guesses the answer from those five numbers. The interesting part is not
+the guess. It is when the guess can be trusted.
 
 ![Three accuracies as bars. On a random split the model gets 87 percent right. Trained on the brighter half of the catalogue and tested on the fainter half it gets 53 percent; the other way round, 52 percent. A dashed mark on each bar shows the 59 or 60 percent you score by always answering "galaxy", and both shifted bars fall short of it.](docs/shift.png)
 
-**The honest number: 87% correct on a random split, 53% when the objects it is
-asked about are fainter than the ones it learned from.** Always answering
-"galaxy" scores 59%, so under that shift the model is worse than a rule that
-uses no measurements at all.
+**Asked about objects like the ones it learned from, it is right 87% of the time.
+Asked about fainter ones, 53%.** Six in ten of these objects are galaxies, so
+whoever always says "galaxy" is right 59% of the time without looking. On the
+fainter objects the model does worse than that. And the faint ones are usually the
+ones to ask about, because the answer is known for the bright ones first.
 
-Then I went looking for why. Subtracting the five numbers from each other
-first, which is how astronomers compare objects, puts the same model back above
-that rule in both directions: 66% and 76% instead of 53% and 52%. That wins back
-38% and 68% of what the shift had cost, with nothing measured that was not there
-before. Part of the failure was the form in which I handed this model its numbers.
+Then I went looking for why. How bright something looks depends on how far away it
+is. The differences between the five numbers, which astronomers call colours, depend
+on that much less. Given the differences, the same model gets 66% instead of 53%, and
+76% instead of 52% when it goes from faint to bright. That wins back 38% and 68% of
+what was lost, and nothing new was measured. Part of the failure was the form in which
+I handed the model its numbers.
 
 Nothing here is new to astronomy. It is a careful version of a standard
 exercise: I took a one-notebook class project, rebuilt it so every result can
@@ -52,8 +54,9 @@ account; copies of the same file are mirrored elsewhere, and the catalogue behin
 it is public SDSS data ([Abdurro'uf et al. 2022, ApJS 259, 35](https://doi.org/10.3847/1538-4365/ac4414)). Whatever copy you get, `python tools/check_data.py` tells you
 whether it is the one every number here was measured on: 16,655,862 bytes, MD5
 `92a559f93cda6ddcd893ffb977a2ee6d`, 100,000 rows, 59445 galaxies, 21594 stars,
-18961 quasars. A different copy still runs, but its numbers will differ: the same
-rows in another order already move the forest by a few tenths of a point.
+18961 quasars. A different copy still runs, but its numbers will differ: with the same
+rows in another order, other objects land in the test part, and that already moves
+the forest by a few tenths of a point.
 
 Two choices worth naming:
 
@@ -187,7 +190,7 @@ the long version.
 Three things come out of this, and only the first one is the one I went in for.
 
 **The shift is survivable.** Colours alone turn a 53 into a 66 and a 52 into a
-76, from below the one-word rule to clearly above it. The model is the same
+76, from below the always-galaxy rule to clearly above it. The model is the same
 forest with the same settings; nothing was tuned.
 
 **It is a trade, not a free win.** On a random split colours are slightly worse
